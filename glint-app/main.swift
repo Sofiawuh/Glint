@@ -3874,7 +3874,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if mode == "prompt_context" {
                     self.popup.runDemoPromptContext()
                 } else if mode == "translate" {
-                    self.popup.runDemoTranslate()
+                    if ProcessInfo.processInfo.environment["GLINT_UITEST_CREATION_APPEARANCE"] == "dark",
+                       let darkAppearance = NSAppearance(named: .darkAqua) {
+                        darkAppearance.performAsCurrentDrawingAppearance {
+                            self.popup.runDemoTranslate()
+                        }
+                    } else {
+                        self.popup.runDemoTranslate()
+                    }
                 } else if mode == "claude_ui" {
                     self.popup.runDemoClaudeUI()
                 } else if mode == "pin_restore" {

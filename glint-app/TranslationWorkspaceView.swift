@@ -87,6 +87,8 @@ final class TranslationWorkspaceView: NSView, NSTextViewDelegate {
     private let retranslateButton = NSButton(title: "重新翻译", target: nil, action: nil)
     private let statusLabel = NSTextField(labelWithString: "")
     private let progress = NSProgressIndicator()
+    private var cardSurfaces: [NSView] = []
+    private var footerSurface: NSView?
     private var isProgrammaticChange = false
     private var isReadOnly = false
     private var isLoading = false
@@ -150,6 +152,16 @@ final class TranslationWorkspaceView: NSView, NSTextViewDelegate {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        applyFixedLightAppearance()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyFixedLightAppearance()
+    }
 
     func configure(
         sourceText: String,
@@ -375,9 +387,9 @@ final class TranslationWorkspaceView: NSView, NSTextViewDelegate {
         footer.spacing = 8
         footer.setHuggingPriority(.defaultHigh, for: .vertical)
         footer.wantsLayer = true
-        footer.layer?.backgroundColor = ClaudeTheme.paperAltBg.cgColor
         footer.layer?.cornerRadius = 10
         footer.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
+        footerSurface = footer
 
         let stack = NSStackView(views: [sourceSection, translationSection, footer])
         stack.orientation = .vertical
@@ -397,6 +409,34 @@ final class TranslationWorkspaceView: NSView, NSTextViewDelegate {
             footer.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -36),
             sourceSection.heightAnchor.constraint(equalTo: translationSection.heightAnchor)
         ])
+        applyFixedLightAppearance()
+    }
+
+    private func applyFixedLightAppearance() {
+        wantsLayer = true
+        layer?.backgroundColor = ClaudeTheme.paperBg.cgColor
+        let cardBackground = Self.layerColor(NSColor.controlBackgroundColor, appearance: .aqua)
+        for card in cardSurfaces {
+            card.wantsLayer = true
+            card.layer?.backgroundColor = cardBackground
+            card.layer?.borderColor = ClaudeTheme.windowBorder.cgColor
+        }
+        footerSurface?.wantsLayer = true
+        footerSurface?.layer?.backgroundColor = ClaudeTheme.paperAltBg.cgColor
+    }
+
+    private static func layerColor(
+        _ color: NSColor,
+        appearance appearanceName: NSAppearance.Name
+    ) -> CGColor {
+        guard let appearance = NSAppearance(named: appearanceName) else {
+            return color.cgColor
+        }
+        var resolved = color.cgColor
+        appearance.performAsCurrentDrawingAppearance {
+            resolved = color.cgColor
+        }
+        return resolved
     }
 
     private func configureEditor(_ textView: NSTextView, accessibilityLabel: String) {
@@ -462,11 +502,10 @@ final class TranslationWorkspaceView: NSView, NSTextViewDelegate {
         section.spacing = 10
         section.edgeInsets = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
         section.wantsLayer = true
-        section.layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
-        section.layer?.borderColor = ClaudeTheme.windowBorder.cgColor
         section.layer?.borderWidth = 1
         section.layer?.cornerRadius = 12
         section.translatesAutoresizingMaskIntoConstraints = false
+        cardSurfaces.append(section)
         NSLayoutConstraint.activate([
             header.widthAnchor.constraint(equalTo: section.widthAnchor, constant: -24),
             scroll.widthAnchor.constraint(equalTo: section.widthAnchor, constant: -24),
